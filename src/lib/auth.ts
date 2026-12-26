@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 export const SESSION_COOKIE = "rig_session";
@@ -34,11 +34,13 @@ export async function getCurrentUser() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const [row] = await db
-    .select({ user: schema.users, expiresAt: schema.sessions.expiresAt })
+    .select({ user: schema.users })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
-    .where(eq(schema.sessions.id, hashToken(token)));
-  if (!row || row.expiresAt.getTime() < Date.now()) return null;
+    // Expiry (stored in milliseconds) is judged by the database clock: reading the time in JavaScript
+    // here is an error while Next prerenders.
+    .where(and(eq(schema.sessions.id, hashToken(token)), sql`${schema.sessions.expiresAt} >= unixepoch() * 1000`));
+  if (!row) return null;
   const { passwordHash: _omit, ...user } = row.user;
   void _omit;
   return user;
