@@ -29,7 +29,7 @@ async function solveCaptcha(): Promise<string> {
 }
 
 export function QuoteForm({ locale, t, services }: Props) {
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -39,7 +39,7 @@ export function QuoteForm({ locale, t, services }: Props) {
   const [dragging, setDragging] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const captcha = useRef<Promise<string> | null>(null);
-  const step2Heading = useRef<HTMLHeadingElement>(null);
+  const stepHeading = useRef<HTMLParagraphElement>(null);
   const fromUrl = useSyncExternalStore(
     () => () => {},
     () => {
@@ -74,7 +74,7 @@ export function QuoteForm({ locale, t, services }: Props) {
 
   const field = (name: string) => formRef.current?.elements.namedItem(name) as HTMLInputElement | null;
 
-  const validateStep2 = () => {
+  const validateContact = () => {
     const e: Record<string, string> = {};
     const name = field("name")?.value.trim() ?? "";
     const phone = (field("phone")?.value ?? "").replace(/[\s()-]/g, "");
@@ -89,16 +89,16 @@ export function QuoteForm({ locale, t, services }: Props) {
     return !first;
   };
 
-  const goStep2 = () => {
-    setStep(2);
-    startCaptcha();
-    requestAnimationFrame(() => step2Heading.current?.focus());
+  const goTo = (next: 1 | 2 | 3) => {
+    setStep(next);
+    if (next === 3) startCaptcha();
+    requestAnimationFrame(() => stepHeading.current?.focus());
   };
 
   const onSubmit = async (ev: React.FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
-    if (step === 1) return goStep2();
-    if (!validateStep2()) return;
+    if (step < 3) return goTo(step === 1 ? 2 : 3);
+    if (!validateContact()) return;
     if (isDemo) {
       setStatus("error");
       setMessage(demoNotice[locale]);
@@ -139,7 +139,7 @@ export function QuoteForm({ locale, t, services }: Props) {
 
   if (status === "done") {
     return (
-      <div role="status" className="card p-8 text-center">
+      <div role="status" className="card flex flex-col p-6 text-center">
         <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-ok text-white">
           <CheckIcon className="size-11" />
         </span>
@@ -165,21 +165,24 @@ export function QuoteForm({ locale, t, services }: Props) {
   });
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} onFocus={step === 2 ? startCaptcha : undefined} noValidate className="card p-5 md:p-8">
-      <ol className="mb-6 flex gap-2" aria-label={t.title}>
-        {[t.step1, t.step2].map((label, i) => (
+    <form ref={formRef} onSubmit={onSubmit} onFocus={step === 3 ? startCaptcha : undefined} noValidate className="shrinks @container card flex !min-h-[min(100%,19rem)] flex-col p-3 md:p-4 [@media(max-height:700px)]:!p-2">
+      <ol className="mb-2 flex flex-none gap-2" aria-label={t.title}>
+        {[t.step1, t.step2, t.step3].map((label, i) => (
           <li
             key={label}
             aria-current={step === i + 1 ? "step" : undefined}
-            className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl border-2 px-3 py-2 font-bold ${step === i + 1 ? "border-ink bg-ink text-white" : step > i + 1 ? "border-ok text-ok" : "border-line text-ink-3"}`}
+            className={`flex min-w-0 items-center gap-2 rounded-xl border-2 px-2 py-1 font-bold ${step === i + 1 ? "flex-1 border-ink bg-ink text-white" : step > i + 1 ? "border-ok text-ok" : "border-line text-ink-3"} @xl:flex-1`}
           >
             <span className="flex size-7 flex-none items-center justify-center rounded-full border-2 border-current text-sm">
               {step > i + 1 ? <CheckIcon className="size-4" /> : i + 1}
             </span>
-            <span className="truncate">{label}</span>
+            <span className={`truncate ${step === i + 1 ? "" : "hidden @xl:inline"}`}>{label}</span>
           </li>
         ))}
       </ol>
+      <p ref={stepHeading} tabIndex={-1} className="sr-only">
+        {[t.step1, t.step2, t.step3][step - 1]}
+      </p>
 
       {/* Honeypot (hidden from people and screen readers). */}
       <div aria-hidden="true" className="sr-only">
@@ -189,7 +192,8 @@ export function QuoteForm({ locale, t, services }: Props) {
         </label>
       </div>
 
-      <div hidden={step !== 1} className="space-y-5">
+      <div className="min-h-0 overflow-y-auto px-1">
+        <div hidden={step !== 1} className="grid gap-3 @xl:grid-cols-2 [@media(max-height:700px)]:gap-1.5">
         <div className="field">
           <label htmlFor="q-service">{t.service}</label>
           <select id="q-service" name="service" className="input" value={service} onChange={(e) => setService(e.target.value)}>
@@ -201,7 +205,7 @@ export function QuoteForm({ locale, t, services }: Props) {
             ))}
           </select>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <div className="field">
             <label htmlFor="q-quantity">{t.quantity}</label>
             <input id="q-quantity" name="quantity" className="input" inputMode="numeric" autoComplete="off" />
@@ -215,9 +219,12 @@ export function QuoteForm({ locale, t, services }: Props) {
           <label htmlFor="q-material">{t.material}</label>
           <input id="q-material" name="material" className="input" placeholder={t.materialHint} autoComplete="off" />
         </div>
+        </div>
+
+        <div hidden={step !== 2} className="grid gap-3 @xl:grid-cols-2 [@media(max-height:899px)]:gap-1.5">
         <div className="field">
           <label htmlFor="q-message">{t.message}</label>
-          <textarea id="q-message" name="message" className="input" placeholder={t.messageHint} rows={4} />
+          <textarea id="q-message" name="message" className="input" placeholder={t.messageHint} rows={3} />
         </div>
 
         <div className="field">
@@ -235,11 +242,11 @@ export function QuoteForm({ locale, t, services }: Props) {
               setDragging(false);
               addFiles(e.dataTransfer.files);
             }}
-            className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${dragging ? "border-accent bg-accent/10" : "border-steel bg-paper hover:border-ink"}`}
+            className={`flex min-h-28 [@media(max-height:899px)]:min-h-0 [@media(max-height:899px)]:gap-0.5 [@media(max-height:899px)]:p-2 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3 text-center transition-colors ${dragging ? "border-accent bg-accent/10" : "border-steel bg-paper hover:border-ink"}`}
           >
-            <UploadIcon className="size-10 text-ink-2" />
-            <span className="text-lg font-bold">{t.filesDrop}</span>
-            <span className="hint">{t.filesHint}</span>
+            <UploadIcon className="size-8 text-ink-2 [@media(max-height:899px)]:hidden" />
+            <span className="text-lg font-bold [@media(max-height:899px)]:text-base [@media(max-height:899px)]:leading-snug">{t.filesDrop}</span>
+            <span className="hint [@media(max-height:899px)]:!mt-0 [@media(max-height:899px)]:leading-snug">{t.filesHint}</span>
             <input
               type="file"
               multiple
@@ -274,16 +281,9 @@ export function QuoteForm({ locale, t, services }: Props) {
           )}
         </div>
 
-        <button type="submit" className="btn btn-dark w-full text-lg">
-          {t.next}
-          <ArrowIcon />
-        </button>
-      </div>
+        </div>
 
-      <div hidden={step !== 2} className="space-y-5">
-        <h3 ref={step2Heading} tabIndex={-1} className="text-xl outline-none">
-          {t.step2}
-        </h3>
+        <div hidden={step !== 3} className="grid items-end gap-3 @[16rem]:grid-cols-2 [@media(max-height:899px)]:gap-1.5">
         <div className="field">
           <label htmlFor="q-name">{t.name} *</label>
           <input id="q-name" name="name" className="input" autoComplete="name" required {...aria("name")} />
@@ -314,22 +314,34 @@ export function QuoteForm({ locale, t, services }: Props) {
           <input id="q-company" name="company" className="input" autoComplete="organization" />
         </div>
 
+        </div>
+      </div>
+
         {status === "error" && (
           <p role="alert" className="rounded-lg border-2 border-danger bg-danger/5 p-4 font-bold text-danger">
             {message}
           </p>
         )}
 
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <button type="button" className="btn btn-outline sm:w-1/3" onClick={() => setStep(1)}>
+      <div className="mt-3 flex flex-none gap-3 [@media(max-height:700px)]:mt-2">
+        {step > 1 && (
+          <button type="button" className="btn btn-outline !min-h-12 max-sm:!px-3" onClick={() => goTo(step === 3 ? 2 : 1)}>
             {t.back}
           </button>
-          <button type="submit" className="btn btn-primary flex-1 text-lg" disabled={status === "sending"} aria-busy={status === "sending"}>
+        )}
+        {/* Keyed so that React never turns the "next" button into the submit button mid-click. */}
+        {step < 3 ? (
+          <button key="next" type="button" className="btn btn-dark !min-h-12 flex-1 text-lg" onClick={() => goTo(step === 1 ? 2 : 3)}>
+            {t.next}
+            <ArrowIcon />
+          </button>
+        ) : (
+          <button key="send" type="submit" className="btn btn-primary !min-h-12 flex-1 text-lg max-sm:!px-2 max-sm:text-base" disabled={status === "sending"} aria-busy={status === "sending"}>
             {status === "sending" ? t.sending : t.submit}
           </button>
-        </div>
-        <p className="hint text-center">{t.privacy}</p>
+        )}
       </div>
+      {step === 3 && <p className="hint flex-none text-center">{t.privacy}</p>}
     </form>
   );
 }

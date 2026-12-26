@@ -1,9 +1,9 @@
 import localFont from "next/font/local";
 
 /** Self-hosted variable fonts: no runtime or build-time dependency on Google. */
-export const vazirmatn = localFont({
-  src: "./Vazirmatn-Variable.woff2",
-  variable: "--font-vazir",
+export const persian = localFont({
+  src: "./Estedad-Variable.woff2",
+  variable: "--font-fa",
   weight: "100 900",
   display: "swap",
   fallback: ["Tahoma", "Arial", "sans-serif"],

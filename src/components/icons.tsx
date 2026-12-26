@@ -107,6 +107,29 @@ export const ChevronIcon = (p: P) => (
   </svg>
 );
 
+export const HomeIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" />
+  </svg>
+);
+export const WrenchIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.500-8.500M14.500 6.500L17 4a5 5 0 0 0-6 6" />
+  </svg>
+);
+export const MachineIcon = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3" y="4" width="18" height="13" rx="1" />
+    <path d="M8 4v5h3l1 2 1-2h3V4M7 14h10M6 17v3M18 17v3" />
+  </svg>
+);
+export const InfoIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v6M12 7.500v0.100" />
+  </svg>
+);
+
 /* ---- service glyphs: drawn like tiny technical sketches ---- */
 const serviceGlyphs: Record<string, React.ReactNode> = {
   mill: (

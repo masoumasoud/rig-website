@@ -37,6 +37,7 @@ export async function saveService(id: number | null, _prev: FormState, data: For
   const values = {
     slug,
     icon: String(data.get("icon") ?? "mill"),
+    imageId: num(data.get("imageId")) || null,
     sort: num(data.get("sort")),
     published: bool(data.get("published")),
     text,

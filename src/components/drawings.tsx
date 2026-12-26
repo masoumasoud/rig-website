@@ -168,3 +168,17 @@ export function Drawing({ name, className }: { name: string; className?: string 
     </svg>
   );
 }
+
+/** Which machine drawing illustrates each service. */
+export const serviceDrawing: Record<string, string> = {
+  "cnc-milling": "mill",
+  "cnc-turning": "lathe",
+  "wire-edm": "wire",
+  grinding: "grind",
+  "manual-machining": "lathe",
+  welding: "weld",
+  "drilling-tapping": "drill",
+  "special-machines": "cmm",
+  "reverse-engineering": "caliper",
+  "tooling-prototyping": "mill",
+};

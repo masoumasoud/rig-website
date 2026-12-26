@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { vazirmatn } from "@/fonts";
+import { persian } from "@/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "404", robots: { index: false } };
 
 export default function GlobalNotFound() {
   return (
-    <html lang="fa" dir="rtl" className={vazirmatn.variable} style={{ ["--font-main" as string]: "var(--font-vazir), sans-serif" }}>
+    <html lang="fa" dir="rtl" className={persian.variable} style={{ ["--font-main" as string]: "var(--font-fa), sans-serif" }}>
       <body className="flex min-h-dvh items-center justify-center p-6 text-center">
         <main>
           <p className="ltr font-mono text-6xl font-extrabold text-accent-ink">404</p>

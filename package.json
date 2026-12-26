@@ -17,10 +17,8 @@
     "altcha": "^3.5.0",
     "altcha-lib": "^2.8.0",
     "drizzle-orm": "^0.45.4",
-    "gsap": "^3.15.0",
     "imapflow": "^2.9.1",
     "mailparser": "^3.13.0",
-    "matter-js": "^0.20.0",
     "next": "16.4.3",
     "nodemailer": "^10.3.0",
     "react": "19.3.0",
@@ -32,7 +30,6 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
     "@types/mailparser": "^3.9.0",
-    "@types/matter-js": "^0.20.2",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",

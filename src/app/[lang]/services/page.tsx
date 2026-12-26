@@ -6,9 +6,12 @@ import { getPage, getServices } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbLd, graph, serviceLd, webPageLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/json-ld";
-import { PageHeader } from "@/components/page-header";
-import { CtaBand } from "@/components/cta-band";
-import { ArrowIcon, CheckIcon, ServiceIcon } from "@/components/icons";
+import { Screen } from "@/components/app/screen";
+import { Fill } from "@/components/app/fill";
+import { Art } from "@/components/app/art";
+import { stockPhotos } from "@/content/slides";
+import { Drawing, serviceDrawing } from "@/components/drawings";
+import { ChevronIcon, ServiceIcon } from "@/components/icons";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();
@@ -25,57 +28,51 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ServicesPage() {
   const { locale, t } = await getI18n();
-  const [services, pageData] = await Promise.all([getServices(), getPage("services")]);
+  const [services, pageData, homeData] = await Promise.all([getServices(), getPage("services"), getPage("home")]);
   const page = pick(pageData, locale) ?? {};
+  const home = pick(homeData, locale) ?? {};
   const crumbs = [
     { name: t.common.breadcrumbHome, path: "/" },
     { name: t.nav.services, path: "/services" },
   ];
 
   return (
-    <>
-      <PageHeader locale={locale} crumbs={crumbs} title={t.services.title} lead={t.services.lead} />
-      <section className="section">
-        <ul className="wrap grid gap-6 md:grid-cols-2">
-          {services.map((s) => {
-            const text = pick(s.text, locale);
-            if (!text) return null;
-            return (
-              <li key={s.slug} className="card reveal flex flex-col p-6 md:p-8">
-                <div className="flex items-start gap-4">
-                  <span className="flex size-14 flex-none items-center justify-center rounded-xl bg-ink text-white">
-                    <ServiceIcon name={s.icon} className="size-8" />
+    <Screen locale={locale} crumbs={crumbs} title={t.services.title}>
+      <ul className="shrinks service-grid">
+        {services.map((s) => {
+          const text = pick(s.text, locale);
+          if (!text) return null;
+          return (
+            <li key={s.slug} className="min-h-0">
+              <Link
+                href={localePath(locale, `/services/${s.slug}`)}
+                className="card flex h-full flex-col overflow-hidden hover:border-ink wide:[@media(max-height:519px)]:h-auto"
+              >
+                <span className="blueprint relative hidden min-h-0 flex-1 text-white/90 wide:block">
+                  <Drawing name={serviceDrawing[s.slug] ?? "mill"} className="absolute inset-[8%] size-[84%]" />
+                </span>
+                <span className="service-row flex flex-1 items-center gap-2.5 px-2 py-1.5 sm:gap-3 sm:px-2.5 sm:py-2 wide:flex-none wide:flex-col wide:gap-1 wide:p-2.5 wide:text-center">
+                  <span className="service-mark flex size-9 flex-none items-center justify-center rounded-lg bg-ink text-white sm:size-10 wide:hidden">
+                    <ServiceIcon name={s.icon} className="size-6" />
                   </span>
-                  <div>
-                    <h2 className="text-2xl">
-                      <Link href={localePath(locale, `/services/${s.slug}`)} className="hover:underline">
-                        {text.title}
-                      </Link>
-                    </h2>
-                    <p className="mt-2 text-ink-2">{text.summary}</p>
-                  </div>
-                </div>
-                {text.bullets?.length ? (
-                  <ul className="mt-5 space-y-2 border-t border-line pt-5">
-                    {text.bullets.map((b) => (
-                      <li key={b} className="flex items-center gap-2.5">
-                        <CheckIcon className="size-5 flex-none text-ok" />
-                        {b}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                <Link href={localePath(locale, `/services/${s.slug}`)} className="btn btn-outline mt-6 self-start">
-                  {t.common.learnMore}
-                  <span className="sr-only">: {text.title}</span>
-                  <ArrowIcon />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      <CtaBand />
+                  <span className="min-w-0 flex-1 wide:flex-none">
+                    <h2 className="text-[0.95rem] leading-snug break-words hyphens-auto md:text-base">{text.title}</h2>
+                    <span className="line-clamp-1 text-sm leading-normal text-ink-2 max-sm:hidden wide:line-clamp-2 wide:max-xl:hidden">{text.summary}</span>
+                  </span>
+                  <ChevronIcon className="service-mark size-5 flex-none -rotate-90 text-ink-3 rtl:rotate-90 wide:hidden" />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <Fill>
+        <Art
+          photos={[stockPhotos["special-machines"], stockPhotos["cnc-milling"]]}
+          label={t.ui.samplePhoto}
+          cta={{ title: home.ctaTitle, href: `${localePath(locale, "/contact")}#quote`, action: t.common.requestQuote }}
+        />
+      </Fill>
       <JsonLd
         data={graph(
           webPageLd({
@@ -89,6 +86,6 @@ export default async function ServicesPage() {
           ...services.map((s) => serviceLd(s, locale)),
         )}
       />
-    </>
+    </Screen>
   );
 }

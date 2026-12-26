@@ -1,5 +1,7 @@
+import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { locales, localePath } from "@/i18n/config";
 import { requireUser } from "@/lib/auth";
@@ -20,6 +22,7 @@ export default async function EditService({ params, searchParams }: PageProps<"/
   const id = idParam === "new" ? null : Number(idParam);
   const row = id ? (await db.select().from(schema.services).where(eq(schema.services.id, id)))[0] : null;
   if (id && !row) notFound();
+  const images = await db.select().from(schema.media).orderBy(desc(schema.media.id));
 
   const panels = Object.fromEntries(
     locales.map((l) => {
@@ -73,6 +76,35 @@ export default async function EditService({ params, searchParams }: PageProps<"/
           <div className="mt-3">
             <Check name="published" label="نمایش در سایت" defaultChecked={row?.published ?? true} />
           </div>
+        </Panel>
+        <Panel title="عکس خدمت (در اسلایدر صفحه اصلی نمایش داده می‌شود)">
+          {images.length === 0 ? (
+            <p>
+              هنوز عکسی بارگذاری نشده است. اول از بخش{" "}
+              <Link href="/admin/media" className="link">
+                رسانه
+              </Link>{" "}
+              عکس را بارگذاری کنید.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <label className="flex items-center gap-2 rounded-lg border border-line p-2">
+                <input type="radio" name="imageId" value="" defaultChecked={!row?.imageId} className="size-5" />
+                بدون عکس
+              </label>
+              {images.map((m) => (
+                <label key={m.id} className="flex flex-col gap-2 rounded-lg border border-line p-2">
+                  <span className="relative block aspect-[4/3]">
+                    <Image src={`/media/${m.file}`} alt={m.alt.fa ?? ""} fill sizes="220px" className="rounded object-cover" />
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <input type="radio" name="imageId" value={m.id} defaultChecked={row?.imageId === m.id} className="size-5" />
+                    <span className="truncate">{m.alt.fa || "عکس"}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
         </Panel>
         <LangTabs panels={panels} status={localeStatus(row?.text, ["title", "summary", "body"])} />
       </SaveForm>

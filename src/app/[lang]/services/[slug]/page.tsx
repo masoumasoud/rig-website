@@ -7,24 +7,14 @@ import { getEquipment, getServices, getService } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbLd, graph, serviceLd, webPageLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/json-ld";
-import { PageHeader } from "@/components/page-header";
-import { CtaBand } from "@/components/cta-band";
-import { Drawing } from "@/components/drawings";
-import { ArrowIcon, CheckIcon, ServiceIcon } from "@/components/icons";
-
-/** Which machine drawing illustrates each service. */
-const serviceDrawing: Record<string, string> = {
-  "cnc-milling": "mill",
-  "cnc-turning": "lathe",
-  "wire-edm": "wire",
-  grinding: "grind",
-  "manual-machining": "lathe",
-  welding: "weld",
-  "drilling-tapping": "drill",
-  "special-machines": "cmm",
-  "reverse-engineering": "caliper",
-  "tooling-prototyping": "mill",
-};
+import { Screen } from "@/components/app/screen";
+import { Tabs } from "@/components/app/tabs";
+import { SamplePhoto } from "@/components/app/sample-photo";
+import { Fill } from "@/components/app/fill";
+import { Art, DrawingArt } from "@/components/app/art";
+import { stockPhotos, type StockPhoto } from "@/content/slides";
+import { serviceDrawing } from "@/components/drawings";
+import { ArrowIcon, CheckIcon } from "@/components/icons";
 
 export async function generateStaticParams() {
   const services = await getServices();
@@ -61,74 +51,94 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/service
     { name: text.title, path },
   ];
   const drawing = serviceDrawing[slug] ?? "mill";
+  const photo = (stockPhotos as Record<string, StockPhoto | undefined>)[slug];
   const relatedMachines = equipment.filter((e) => e.drawing === drawing && e.kind === "machine");
-  const others = services.filter((s) => s.slug !== slug).slice(0, 4);
+  const next = services[(services.findIndex((s) => s.slug === slug) + 1) % services.length];
 
   return (
-    <>
-      <PageHeader locale={locale} crumbs={crumbs} title={text.title} lead={text.summary} />
-      <section className="section">
-        <div className="wrap grid gap-12 lg:grid-cols-[1.4fr_1fr]">
-          <article>
-            <div className="prose-rig" dangerouslySetInnerHTML={{ __html: text.body }} />
-            {text.bullets?.length ? (
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                {text.bullets.map((b) => (
-                  <li key={b} className="card flex items-center gap-3 p-4 font-bold">
-                    <CheckIcon className="size-6 flex-none text-ok" />
-                    {b}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href={`${localePath(locale, "/contact")}?service=${slug}#quote`} className="btn btn-primary text-lg">
-                {t.common.requestQuote}
-                <ArrowIcon />
-              </Link>
-              <Link href={localePath(locale, "/equipment")} className="btn btn-outline text-lg">
-                {t.common.viewEquipment}
-              </Link>
-            </div>
-          </article>
-
-          <aside className="space-y-6">
-            <div data-io className="blueprint rounded-[var(--radius)] p-6 text-white/90">
-              <Drawing name={drawing} className="w-full" />
-            </div>
-            {relatedMachines.map((m) => (
-              <div key={m.id} className="card p-5">
-                <h2 className="text-lg">{pick(m.text, locale)?.name}</h2>
-                <dl className="mt-3 space-y-1.5">
-                  {m.specs.map((sp, i) => (
-                    <div key={i} className="flex justify-between gap-4 border-b border-dashed border-line pb-1.5 last:border-0">
-                      <dt className="text-ink-2">{pick(sp.label, locale)}</dt>
-                      <dd className="font-bold">{pick(sp.value, locale)}</dd>
+    <Screen
+      locale={locale}
+      crumbs={crumbs}
+      title={text.title}
+      side={photo ? <SamplePhoto photo={photo} label={t.ui.samplePhoto} sizes="(min-width: 1024px) 45vw, 100vw" /> : <DrawingArt name={drawing} />}
+    >
+      <Tabs
+        expand="stack"
+        label={t.ui.sections}
+        tabs={[
+          {
+            id: "description",
+            label: t.ui.description,
+            content: (
+              <>
+                <div className="card p-3 md:p-5">
+                  <div className="prose-rig [&>:last-child]:mb-0" dangerouslySetInnerHTML={{ __html: text.body }} />
+                </div>
+                {/* On a desktop window the side column already shows the first picture, so show another. */}
+                <Fill>
+                  <div className="size-full wide:hidden">
+                    {photo ? <SamplePhoto photo={photo} label={t.ui.samplePhoto} sizes="(min-width: 640px) 90vw, 100vw" /> : <DrawingArt name={drawing} />}
+                  </div>
+                  <div className="hidden size-full wide:block">
+                    <Art photos={[photo ? stockPhotos.measure : stockPhotos["special-machines"]]} label={t.ui.samplePhoto} />
+                  </div>
+                </Fill>
+              </>
+            ),
+          },
+          {
+            id: "technical",
+            label: t.ui.technical,
+            content: (
+              <>
+                <h2 className="tabs-heading text-lg">{t.ui.technical}</h2>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {text.bullets?.length ? (
+                    <ul className="card space-y-1 p-3">
+                      {text.bullets.map((b) => (
+                        <li key={b} className="flex items-center gap-2 font-bold">
+                          <CheckIcon className="size-5 flex-none text-ok" />
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {relatedMachines.map((m) => (
+                    <div key={m.id} className="card p-3">
+                      <h3 className="text-base">{pick(m.text, locale)?.name}</h3>
+                      <dl className="mt-1 text-[0.9rem]">
+                        {m.specs.map((sp, i) => (
+                          <div key={i} className="flex flex-wrap justify-between gap-x-4 border-b border-dashed border-line py-0.5 last:border-0">
+                            <dt className="text-ink-2">{pick(sp.label, locale)}</dt>
+                            <dd className="font-bold">{pick(sp.value, locale)}</dd>
+                          </div>
+                        ))}
+                      </dl>
                     </div>
                   ))}
-                </dl>
-              </div>
-            ))}
-          </aside>
-        </div>
-      </section>
-
-      <section className="section border-t border-line bg-paper-2 !pt-12">
-        <div className="wrap">
-          <h2 className="h-section">{t.common.relatedServices}</h2>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {others.map((s) => (
-              <li key={s.slug}>
-                <Link href={localePath(locale, `/services/${s.slug}`)} className="card flex h-full items-center gap-3 p-5 font-bold hover:border-ink">
-                  <ServiceIcon name={s.icon} className="size-7 flex-none" />
-                  {pick(s.text, locale)?.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-      <CtaBand />
+                </div>
+                {/* Where the drawing already stands beside the text, show the measuring photo instead. */}
+                <Fill>{photo ? <DrawingArt name={drawing} /> : <Art photos={[stockPhotos.measure]} label={t.ui.samplePhoto} />}</Fill>
+              </>
+            ),
+          },
+        ]}
+      />
+      <div className="flex flex-none flex-wrap justify-center gap-2">
+        <Link href={`${localePath(locale, "/contact")}?service=${slug}#quote`} className="btn btn-primary">
+          {t.common.requestQuote}
+          <ArrowIcon />
+        </Link>
+        <Link href={localePath(locale, "/services")} className="btn btn-outline">
+          {t.common.allServices}
+        </Link>
+        {next && (
+          <Link href={localePath(locale, `/services/${next.slug}`)} className="btn btn-outline hidden md:inline-flex">
+            {pick(next.text, locale)?.title}
+            <ArrowIcon />
+          </Link>
+        )}
+      </div>
       <JsonLd
         data={graph(
           webPageLd({ locale, path, name: text.metaTitle || text.title, description: text.metaDescription || text.summary }),
@@ -136,6 +146,6 @@ export default async function ServicePage({ params }: PageProps<"/[lang]/service
           serviceLd(service, locale),
         )}
       />
-    </>
+    </Screen>
   );
 }

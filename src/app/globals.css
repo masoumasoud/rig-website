@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A desktop-shaped window: wide enough and wider than tall. */
+@custom-variant wide (@media (min-width: 1024px) and (orientation: landscape));
+
 /* ------------------------------------------------------------------ tokens -- */
 :root {
   --paper: #f6f5f1;
@@ -19,7 +22,8 @@
   --danger: #b42318;
   --radius: 14px;
   --shadow: 0 1px 2px rgb(17 18 20 / 0.06), 0 8px 24px -12px rgb(17 18 20 / 0.18);
-  --header-h: 72px;
+  --header-h: 3.5rem;
+  --wrap: 76rem;
   color-scheme: light;
 }
 
@@ -47,13 +51,34 @@
 
 /* ------------------------------------------------------------------- base -- */
 html {
-  /* 18px base for older readers; A+ toggle bumps to 21px. */
-  font-size: 112.5%;
+  /* 17px base for older readers; the A+ toggle scales whatever size is in force. */
+  font-size: calc(var(--fs, 106.25%) * var(--fs-scale, 1));
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--header-h) + 16px);
 }
 html[data-text="lg"] {
-  font-size: 131.25%;
+  --fs-scale: 1.18;
+}
+
+/* The public site grows with the window, so a big screen is not a small page in a sea of blank. */
+@media (max-width: 639px) and (min-height: 700px) {
+  html.site {
+    --fs: clamp(1.0625rem, min(4.36vw, 2.15vh), 1.1875rem);
+  }
+}
+@media (min-width: 640px) and (orientation: portrait) {
+  html.site {
+    --fs: clamp(1.0625rem, min(2.3vw, 1.85vh), 1.375rem);
+  }
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+  html.site {
+    --fs: clamp(1rem, min(1.05vw, 1.85vh), 1.625rem);
+  }
+}
+@media (min-width: 1024px) and (orientation: landscape) and (min-height: 800px) {
+  html.site {
+    --fs: clamp(1.0625rem, min(1.05vw, 1.85vh), 1.625rem);
+  }
 }
 
 body {
@@ -98,24 +123,25 @@ p {
   color: var(--ink);
 }
 
-/* Latin digits & codes keep LTR inside RTL text. */
-.ltr {
-  direction: ltr;
-  unicode-bidi: isolate;
-  display: inline-block;
-}
 
 /* -------------------------------------------------------------- components -- */
 @layer components {
+  /* Latin digits & codes keep LTR inside RTL text. */
+  .ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
+  }
+
   .wrap {
     width: 100%;
-    max-width: 1200px;
+    max-width: var(--wrap);
     margin-inline: auto;
-    padding-inline: 16px;
+    padding-inline: 0.95rem;
   }
   @media (min-width: 640px) {
     .wrap {
-      padding-inline: 24px;
+      padding-inline: 1.4rem;
     }
   }
 
@@ -152,9 +178,9 @@ p {
     align-items: center;
     justify-content: center;
     gap: 0.55em;
-    min-height: 52px;
-    padding: 0.7em 1.4em;
-    border-radius: 12px;
+    min-height: 2.7rem;
+    padding: 0.5em 1.15em;
+    border-radius: 10px;
     font-weight: 700;
     font-size: 1rem;
     line-height: 1.2;
@@ -229,7 +255,7 @@ p {
   .prose-rig p {
     margin-block: 0 1em;
     color: var(--ink-2);
-    font-size: 1.05rem;
+    font-size: 1rem;
   }
   .prose-rig h2,
   .prose-rig h3 {
@@ -317,55 +343,19 @@ html[data-motion="none"] *::after {
   transition: none !important;
 }
 
-@keyframes rig-reveal {
+/* Technical drawings trace themselves whenever their screen is shown. Paths use pathLength="1". */
+@keyframes rig-draw {
   from {
-    opacity: 0;
-    translate: 0 28px;
+    stroke-dashoffset: 1;
   }
   to {
-    opacity: 1;
-    translate: 0 0;
+    stroke-dashoffset: 0;
   }
 }
-@supports (animation-timeline: view()) {
-  html:not([data-motion="none"]) .reveal {
-    animation: rig-reveal linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 55%;
-  }
-}
-
-/* SVG line drawing: paths use pathLength="1". Hidden only when JS can reveal them. */
-html.js:not([data-motion="none"]) .draw :is(path, line, circle, rect, polyline) {
+html:not([data-motion="none"]) .draw :is(path, line, circle, rect, polyline) {
   stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 1.6s cubic-bezier(0.65, 0, 0.35, 1);
-  transition-delay: calc(var(--i, 0) * 90ms);
-}
-html.js:not([data-motion="none"]) .in-view .draw :is(path, line, circle, rect, polyline),
-html.js:not([data-motion="none"]) .draw.in-view :is(path, line, circle, rect, polyline) {
-  stroke-dashoffset: 0;
-}
-
-@keyframes rig-spin {
-  to {
-    rotate: 360deg;
-  }
-}
-.spin-slow {
-  animation: rig-spin 6s linear infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes rig-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
+  animation: rig-draw 1.6s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
 }
 
 /* With viewport-fit=cover (needed for safe-area insets in in-app browsers) keep content out of the notch in landscape. */
@@ -373,71 +363,387 @@ body {
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
-/* Hero drill flutes scroll to suggest rotation. */
-@keyframes rig-flutes {
-  from {
-    transform: translateY(-6px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-.hero-flutes {
-  animation: rig-flutes 0.45s linear infinite;
-}
-html[data-motion="low"] .hero-flutes {
-  animation-duration: 0.9s;
-}
-
-/* Odometer digits roll into place when the block enters the viewport. */
-.odo {
-  display: inline-flex;
-  direction: ltr;
-  overflow: hidden;
-  height: 1em;
-  line-height: 1;
-}
-.odo-col {
+/* --------------------------------------------------------------- app shell -- */
+/* With enough height the public site behaves like an app: header, one screen, navigation. The page
+   itself does not scroll; a panel scrolls only when the window is too small for it. On very short
+   windows (a phone held sideways) and without JavaScript it is an ordinary scrolling document. */
+html.js body.app {
   display: flex;
   flex-direction: column;
-  transform: translateY(calc(var(--d) * -1em));
+  min-height: 100dvh;
 }
-html.js:not([data-motion="none"]) .odo-col {
-  transition: transform 1.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-  transition-delay: calc(var(--i) * 120ms);
+.app-main {
+  flex: 1 0 auto;
 }
-html.js:not([data-motion="none"]) .odo:not(.in-view) .odo-col {
-  transform: translateY(0);
+html.js .screen {
+  display: flex;
+  flex-direction: column;
 }
-
-/* Caliper jaw closes on the part. */
-.caliper-jaw {
-  transition: transform 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.2s;
+.screen-body {
+  padding-bottom: 24px;
 }
-html.js:not([data-motion="none"]) [data-io]:not(.in-view) .caliper-jaw {
-  transform: translateX(90px);
+html.js .screen-body,
+html.js .screen-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
 }
-
-/* Checklist ticks appear one by one. */
-html.js:not([data-motion="none"]) [data-io] .tick {
-  opacity: 0;
-  scale: 0.4;
-  transition:
-    opacity 0.4s,
-    scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-  transition-delay: calc(var(--i) * 180ms + 0.3s);
+html.js .screen-body {
+  padding-bottom: 0.7rem;
 }
-html.js:not([data-motion="none"]) [data-io].in-view .tick {
-  opacity: 1;
-  scale: 1;
-}
-
-/* Micrometer thimble turns while the spindle advances. */
-@keyframes rig-thimble {
-  to {
-    transform: translateX(-14px);
+@media (min-height: 520px) {
+  html.js body.app {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .app-main {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  html.js .screen {
+    height: 100%;
+  }
+  html.js .screen-body {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  html.js .screen-main {
+    flex: 1 1 0;
+    min-height: 0;
   }
 }
-html.js [data-io].in-view .thimble {
-  animation: rig-thimble 1.6s cubic-bezier(0.65, 0, 0.35, 1) both;
+@media (max-height: 519px) {
+  html.js .tabbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
+  }
+}
+html.js .js-off {
+  display: none !important;
+}
+html:not(.js) .js-only {
+  display: none;
+}
+
+/* Blocks in a screen keep their natural height; only the ones marked `shrinks` may give way. */
+.screen-body > :not(.fill),
+.screen-main > :not(.fill),
+.tabpanel > :not(.fill) {
+  flex-shrink: 0;
+}
+.screen-body > .shrinks,
+.screen-main > .shrinks,
+.tabpanel > .shrinks {
+  flex-shrink: 1;
+  min-height: 0;
+}
+
+/* -------------------------------------------------------- filling free room -- */
+/* `.fill` takes exactly the height nothing else needs, and shows its picture only if that is
+   enough to be worth looking at. It can never push content away or cause scrolling. */
+.fill {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  container-type: size;
+}
+.fill-box {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+@container (min-height: 6.5rem) {
+  .fill-box {
+    display: block;
+  }
+}
+/* Pictures: one, or two when the free area is very tall or very wide. */
+.art {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.art > * {
+  min-width: 0;
+  min-height: 0;
+}
+.art > :nth-child(n + 2) {
+  display: none;
+}
+@container (max-aspect-ratio: 4/5) and (min-height: 22rem) {
+  .art {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .art > :nth-child(2) {
+    display: block;
+  }
+}
+@container (min-aspect-ratio: 16/5) {
+  .art {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .art > :nth-child(2) {
+    display: block;
+  }
+}
+@container (max-height: 10rem) {
+  .art-title {
+    display: none;
+  }
+}
+/* Picture buttons on the home screen: two, or four when there is room. */
+.cards {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+}
+.cards > :nth-child(n + 3) {
+  display: none;
+}
+@container (max-aspect-ratio: 7/5) and (min-height: 15rem) {
+  .cards > :nth-child(n + 3) {
+    display: block;
+  }
+}
+@container (min-aspect-ratio: 13/5) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .cards > :nth-child(n + 3) {
+    display: block;
+  }
+}
+
+/* --------------------------------------------------------------------- tabs -- */
+.tabs-heading {
+  display: none;
+}
+/* On a desktop window there is room to show every section at once instead of tabs: side by side
+   on any desktop height, one above the other only on a tall one. */
+@media (min-width: 1024px) and (orientation: landscape) and (min-height: 640px) {
+  html.js .tabs-columns > [role="tablist"] {
+    display: none;
+  }
+  html.js .tabs-columns > [role="tabpanel"] {
+    display: flex !important;
+  }
+  .tabs-columns .tabs-heading {
+    display: block;
+  }
+  html.js .tabs-columns {
+    display: grid;
+    grid-template-columns: var(--tabs-cols, repeat(3, minmax(0, 1fr)));
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+}
+@media (min-width: 1024px) and (orientation: landscape) and (min-height: 900px) {
+  html.js .tabs-stack > [role="tablist"] {
+    display: none;
+  }
+  html.js .tabs-stack > [role="tabpanel"] {
+    display: flex !important;
+  }
+  .tabs-stack .tabs-heading {
+    display: block;
+  }
+  html.js .tabs-stack {
+    overflow-y: auto;
+  }
+  html.js .tabs-stack > [role="tabpanel"] {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  html.js .tabs-stack > [role="tabpanel"]:last-child {
+    flex: 1 0 auto;
+  }
+}
+
+/* A screen with a picture beside the content (desktop only). */
+.screen-split > .fill {
+  display: none;
+}
+@media (min-width: 1024px) and (orientation: landscape) and (min-height: 520px) {
+  html.js .screen-body.screen-split {
+    flex-direction: row;
+    gap: 0.9rem;
+  }
+  .screen-split > .screen-main {
+    flex: 1.45 1 0;
+  }
+  .screen-split > .fill {
+    display: block;
+    flex: 1 1 0;
+  }
+}
+
+/* ------------------------------------------------------------------- services */
+/* Rows on phones and tablets, picture cards on a desktop. They share the height up to a limit. */
+.service-grid {
+  display: grid;
+  gap: 0.4rem;
+  grid-auto-rows: minmax(min-content, 1fr);
+  overflow-y: auto;
+  flex: 0 1 calc(10 * 4.3rem + 9 * 0.4rem);
+}
+@media (min-width: 640px) {
+  .service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    flex-basis: calc(5 * 5.6rem + 4 * 0.6rem);
+  }
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+  .service-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    flex-basis: calc(2 * 19rem + 0.6rem);
+  }
+}
+/* Ten rows do not fit a short phone: two columns of names instead. */
+@media (max-width: 639px) and (max-height: 799px) {
+  .service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex-basis: calc(5 * 5.2rem + 4 * 0.4rem);
+  }
+  .service-mark {
+    display: none;
+  }
+  .service-row {
+    justify-content: center;
+    text-align: center;
+  }
+}
+@media (max-height: 519px) {
+  .service-grid {
+    flex: 0 0 auto;
+  }
+}
+
+/* --------------------------------------------------------------------- slides */
+/* Slides cross-fade; hidden ones are also out of reach of keyboard and screen readers. */
+html.js .slide {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+html.js .slide[data-active] {
+  opacity: 1;
+  visibility: visible;
+}
+html:not(.js) .slide {
+  position: static;
+}
+html:not(.js) .slide > * {
+  min-height: 22rem;
+}
+
+@layer components {
+  .tab {
+    min-height: 2.35rem;
+    padding: 0.15em 0.95em;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  @media (max-width: 639px) {
+    .tab {
+      min-height: 2.25rem;
+      padding: 0.1em 0.7em;
+      font-size: 0.82rem;
+    }
+  }
+  .tab[aria-selected="true"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+  }
+  .pager-btn {
+    min-height: 2.7rem;
+    padding: 0.4em 1em;
+  }
+  @media (max-width: 25rem) {
+    .pager-btn {
+      padding-inline: 0.65em;
+    }
+  }
+  .pager-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .slider-btn {
+    display: flex;
+    width: 2.6rem;
+    height: 2.6rem;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgb(255 255 255 / 0.7);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.45);
+    color: #fff;
+    cursor: pointer;
+  }
+  .slider-btn:hover {
+    background: rgb(0 0 0 / 0.75);
+  }
+}
+
+/* Forms are a little tighter inside the app screens so each step fits. */
+.screen .field label,
+.screen .field .label {
+  margin-bottom: 0.15em;
+}
+.screen .input {
+  min-height: 2.7rem;
+  padding-block: 0.35em;
+}
+.screen textarea.input {
+  min-height: 5.6rem;
+}
+@media (max-height: 899px) {
+  .screen textarea.input {
+    min-height: 4.3rem;
+    height: 4.3rem;
+    line-height: 1.6;
+  }
+}
+@media (max-width: 639px) and (max-height: 700px) {
+  .screen .input {
+    min-height: 2.45rem;
+    padding-block: 0.2em;
+  }
+  .screen .field label,
+  .screen .field .label {
+    margin-bottom: 0;
+    line-height: 1.5;
+  }
+  .screen .field .error {
+    margin-top: 0.1em;
+    line-height: 1.4;
+  }
+}
+
+/* Ultrawide screens: keep the same share of the window in use as on an ordinary desktop. */
+@media (min-width: 1800px) and (min-aspect-ratio: 2/1) {
+  :root {
+    --wrap: max(76rem, 76vw);
+  }
+  html.js .screen-body.screen-split > .screen-main {
+    flex: 1 1 0;
+  }
 }
